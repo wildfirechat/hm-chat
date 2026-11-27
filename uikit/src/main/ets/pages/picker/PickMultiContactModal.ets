@@ -90,6 +90,7 @@ export default struct PickMultiContactModal {
                             showSearchView: true,
                             showFavGroup: this.showFavGroup,
                             showOrganization: true,
+                            showRobotEntry: true,
                         })
                     } else {
                         Text('加载中..')

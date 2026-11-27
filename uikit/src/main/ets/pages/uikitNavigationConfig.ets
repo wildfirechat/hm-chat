@@ -25,6 +25,7 @@ import WebViewPage from './misc/WebViewPage'
 import OrganizationTreePage from './organization/OrganizationTreePage'
 import SearchOrganizationEmployeePage from './organization/SearchOrganizationEmployeePage'
 import PickOrganizationMemberPage from './organization/PickOrganizationMemberPage'
+import RobotListPage from './organization/RobotListPage'
 import PickMultiContactPage from './picker/PickMultiContactPage'
 import PickFavGroupPage from './picker/PickFavGroupPage'
 import PickGroupMemberPage from './group/PickGroupMemberPage'
@@ -115,6 +116,7 @@ export class uikitNavigationDestinations {
     static OrganizationTreePage = UIKIT_NAV_DESTINATION_PREFIX + 'organizationTreePage'
     static SearchOrganizationEmployeePage = UIKIT_NAV_DESTINATION_PREFIX + 'searchOrganizationEmployeePage'
     static PickOrganizationMemberPage = UIKIT_NAV_DESTINATION_PREFIX + 'pickOrganizationMemberPage'
+    static RobotListPage = UIKIT_NAV_DESTINATION_PREFIX + 'robotListPage'
     static ForwardMessagePage = UIKIT_NAV_DESTINATION_PREFIX + 'forwardMessagePage'
     static ShareToConversationPage = UIKIT_NAV_DESTINATION_PREFIX + 'shareToConversationPage'
     static GroupInfoPage = UIKIT_NAV_DESTINATION_PREFIX + 'groupInfoPage'
@@ -220,6 +222,8 @@ export function UIKitPageMap(name: string) {
         SearchOrganizationEmployeePage()
     } else if (name === uikitNavigationDestinations.PickOrganizationMemberPage) {
         PickOrganizationMemberPage()
+    } else if (name === uikitNavigationDestinations.RobotListPage) {
+        RobotListPage()
     } else if (name === uikitNavigationDestinations.ForwardMessagePage) {
         ForwardMessagePage()
     } else if (name === uikitNavigationDestinations.ShareToConversationPage) {

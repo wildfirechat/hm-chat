@@ -63,4 +63,6 @@ export default class EventType {
     static ErrorEvent = 'errorEvent';
     // function (domainInfo: string) {}
     static DomainInfoUpdate = 'domainInfoUpdate';
+    // function () {} 组织架构机器人列表加载完成（联系人/选人界面刷新机器人入口）
+    static OrgRobotsUpdate = 'orgRobotsUpdate';
 }

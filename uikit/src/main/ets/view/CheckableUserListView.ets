@@ -6,15 +6,19 @@ import BasicDataSource from '../common/BasicDataSource'
 import { groupUserInfos } from '../helper/asyncTaskHelper'
 import { showToast } from '../common/utils/Toast'
 import Organization from '../api/model/organization'
+import Robot from '../api/model/robot'
 import orgServer from '../api/orgServer'
 import { uikitNavigationDestinations } from '../pages/uikitNavigationConfig'
 import PickOrganizationMemberModal from '../pages/organization/PickOrganizationMemberModal'
+import RobotListModal from '../pages/organization/RobotListModal'
 import Employee from '../api/model/employee'
 import PickFavGroupModal from '../pages/picker/PickFavGroupModal'
 import { FontSize, LayoutScale, Radius, scaledSize } from '../common/design/Tokens'
 import { isWideScreen } from '../util/navUtil'
 import { PickOrganizationMemberResult } from '../pages/organization/PickOrganizationMemberPage'
 import { trustedMediaSrc } from '../util/trustedMedia'
+import wfc from '@wfc/client/src/main/ets/wfc/client/wfc'
+import EventType from '@wfc/client/src/main/ets/wfc/client/wfcEvent'
 
 @Component
 export default struct CheckableUserListView {
@@ -30,12 +34,17 @@ export default struct CheckableUserListView {
     showSearchView: boolean = false
     showOrganization: boolean = false
     showFavGroup: boolean = false
+    // 选人根层级是否展示「机器人」入口；进入组织内部不展示（组织弹层/页面里没有机器人菜单）
+    showRobotEntry: boolean = false
     singleCheck: boolean = false
     @State organizations?: Organization[] = []
+    @State robots: Robot[] = []
     private checkedUserListScroller: Scroller = new Scroller()
     @Consume('mainNavPathStack') mainNavPathStack: NavPathStack;
 
     @State showPickOrganizationModal: boolean = false
+    @State showRobotListModal: boolean = false
+    @State robotInitialSelectedIds: string[] = []
     @State activeOrg?: Organization = undefined
     @Link @Watch('onCheckEmployee') checkedEmployees: Employee[]
     @Link @Watch('onCheckOrganization') checkedOrganizations: Organization[]
@@ -58,6 +67,79 @@ export default struct CheckableUserListView {
                     this.organizations = orgs;
                 })
         }
+
+        if (this.showRobotEntry) {
+            this.robots = orgServer.getCachedRobots()
+            wfc.eventEmitter?.on(EventType.OrgRobotsUpdate, this.onOrgRobotsUpdate)
+            orgServer.loadCompanyRobots()
+                .then((robots: Robot[]) => {
+                    this.robots = robots
+                })
+                .catch((err: Error) => {
+                    console.error('load organization robots failed', err)
+                })
+        }
+    }
+
+    aboutToDisappear(): void {
+        if (this.showRobotEntry) {
+            wfc.eventEmitter?.off(EventType.OrgRobotsUpdate, this.onOrgRobotsUpdate)
+        }
+    }
+
+    onOrgRobotsUpdate = () => {
+        this.robots = orgServer.getCachedRobots()
+        if (this.robots.length === 0) {
+            this.showRobotListModal = false
+        }
+    }
+
+    selectedRobotIds(): string[] {
+        let ids: string[] = []
+        this.robots.forEach((robot: Robot) => {
+            // 已在群里的机器人（uncheckable）不算作本次勾选，避免「已选」数量和实际可选状态不一致
+            let selected = this.checkedUsers.findIndex((userInfo: UserInfo) => userInfo.uid === robot.robotId) >= 0
+                || (this.initialCheckedUserIds.indexOf(robot.robotId) >= 0
+                    && this.uncheckableUserIds.indexOf(robot.robotId) < 0)
+            if (selected && ids.indexOf(robot.robotId) < 0) {
+                ids.push(robot.robotId)
+            }
+        })
+        return ids
+    }
+
+    openRobotList() {
+        let initialSelectedUserIds = this.selectedRobotIds()
+        if (isWideScreen()) {
+            this.mainNavPathStack.pushPathByName(uikitNavigationDestinations.RobotListPage, {
+                'selectMode': true,
+                'multiSelect': !this.singleCheck,
+                'initialSelectedUserIds': initialSelectedUserIds,
+                'onConfirm': (users: UserInfo[]) => {
+                    this.applyRobotSelection(users)
+                }
+            } as Record<string, Object>)
+        } else {
+            this.robotInitialSelectedIds = initialSelectedUserIds
+            this.showRobotListModal = true
+        }
+    }
+
+    // 机器人列表返回的是机器人最终选中集合：只替换已选人员中的机器人部分，不影响联系人/组织/群聊选择
+    applyRobotSelection(users: UserInfo[]) {
+        if (this.singleCheck) {
+            this.checkedUsers = users
+        } else {
+            let robotIds = this.robots.map((robot: Robot) => robot.robotId)
+            this.checkedUsers = this.checkedUsers.filter((userInfo: UserInfo) => robotIds.indexOf(userInfo.uid) < 0)
+            users.forEach((userInfo: UserInfo) => {
+                if (this.uncheckableUserIds.indexOf(userInfo.uid) < 0
+                    && this.checkedUsers.findIndex((checked: UserInfo) => checked.uid === userInfo.uid) < 0) {
+                    this.checkedUsers.push(userInfo)
+                }
+            })
+        }
+        this.onCheckOrganization()
     }
 
     onCheckEmployee() {
@@ -268,6 +350,35 @@ export default struct CheckableUserListView {
             .backgroundColor($r('app.color.wf_background'))
     }
 
+    @Builder
+    pickRobotListModal() {
+        if (this.showRobotListModal) {
+            RobotListModal({
+                showRobotListModal: $showRobotListModal,
+                selectMode: true,
+                multiSelect: !this.singleCheck,
+                initialSelectedUserIds: this.robotInitialSelectedIds,
+                onConfirm: (users: UserInfo[]) => {
+                    this.applyRobotSelection(users)
+                }
+            })
+                .height('100%')
+                .width('100%')
+                .margin({ top: px2vp(AppStorage.get<number>('SafeAreaTopHeight')) })
+                .backgroundColor($r('app.color.wf_background'))
+        }
+    }
+
+    // 组织结构和机器人弹层共用一个宿主节点，避免同一节点上多个 bindContentCover 相互关闭
+    @Builder
+    pickerContentCover() {
+        if (this.showPickOrganizationModal) {
+            this.pickOrganizationModal(this.activeOrg)
+        } else if (this.showRobotListModal) {
+            this.pickRobotListModal()
+        }
+    }
+
     build() {
         Column() {
             if (this.showSearchView) {
@@ -334,6 +445,51 @@ export default struct CheckableUserListView {
             }
             if (this.userInfoDataSource) {
                 List() {
+                    // 机器人与组织架构分组分开：机器人只在选人根层级显示一个入口，点进去是独立的机器人列表
+                    if (this.showRobotEntry && this.robots.length > 0) {
+                        ListItemGroup() {
+                            ListItem() {
+                                Row() {
+                                    Image($r('app.media.ic_robot_colored'))
+                                        .draggable(false)
+                                        .width(scaledSize(40, this.fontScale))
+                                        .height(scaledSize(40, this.fontScale))
+                                        .borderRadius(Radius.sm)
+                                    Text('机器人')
+                                        .maxLines(1)
+                                        .margin({ left: 12 })
+                                        .textOverflow({ overflow: TextOverflow.Ellipsis })
+                                        .fontColor($r('app.color.wf_primary_text'))
+                                    Blank()
+                                    if (this.selectedRobotIds().length > 0) {
+                                        Text(`已选 ${this.selectedRobotIds().length}/${this.robots.length}`)
+                                            .fontSize(FontSize.xs)
+                                            .fontColor($r('app.color.wf_tertiary_text'))
+                                    }
+                                }
+                                .width('100%')
+                                .constraintSize({ minHeight: scaledSize(60, this.fontScale, LayoutScale.row) })
+                                .padding({ left: 12, right: 12 })
+                                .stateStyles({
+                                    pressed: {
+                                        .backgroundColor($r('app.color.wf_item_pressed'))
+                                    },
+                                    normal: {
+                                        .backgroundColor($r('app.color.wf_background'))
+                                    }
+                                })
+                                .onClick(() => {
+                                    this.openRobotList()
+                                })
+                            }
+                        }
+                        .width('100%')
+                        .divider({
+                            strokeWidth: 1,
+                            startMargin: scaledSize(64, this.fontScale)
+                        })
+                    }
+
                     ListItemGroup() {
                         if (this.organizations && this.organizations.length > 0) {
                             ForEach(this.organizations, (org: Organization, index: number) => {
@@ -466,11 +622,15 @@ export default struct CheckableUserListView {
         }
         .width('100%')
         .height('100%')
-        .bindContentCover(!isWideScreen() && this.showPickOrganizationModal,
-            this.pickOrganizationModal(this.activeOrg),
+        .bindContentCover(!isWideScreen() && (this.showPickOrganizationModal || this.showRobotListModal),
+            this.pickerContentCover(),
             {
                 modalTransition: ModalTransition.NONE,
                 onDisappear: () => {
+                    // 用户点系统返回/导航返回关闭弹层时，必须同步关闭状态，
+                    // 否则 showRobotListModal 仍为 true，再次点机器人不会重新弹出
+                    this.showPickOrganizationModal = false
+                    this.showRobotListModal = false
                 }
             })
     }

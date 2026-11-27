@@ -12,7 +12,9 @@ import OrganizationRelationShip from './model/organizationRelationShip';
 import OrganizationEx from './model/organizationEx';
 import Employee from './model/employee';
 import EmployeeEx from './model/employeeEx';
+import Robot from './model/robot';
 import UserInfo from '@wfc/client/src/main/ets/wfc/model/userInfo';
+import EventType from '@wfc/client/src/main/ets/wfc/client/wfcEvent';
 import { parseHostAndPort } from './Util';
 
 class OrgServer {
@@ -20,6 +22,11 @@ class OrgServer {
     isServiceAvailable = false;
     private isInitialized = false
     private currentHostPort = '';
+    // 组织架构机器人的内存缓存，配合 preferences 持久化，供联系人/选人界面直接读取
+    private robots: Robot[] = []
+    private robotsRestored = false
+    // 本次启动只请求一次，登录成功和获取根组织成功都会触发，用同一个 Promise 去重
+    private robotsLoadPromise?: Promise<Robot[]>;
 
     private baseUrl(): string {
         let address = Config.getOrganizationServer();
@@ -45,6 +52,10 @@ class OrgServer {
                         // 与 Android 端一致：登录组织服务成功后才视为可用，搜索等功能依赖这个标记
                         this.isServiceAvailable = true
                         resolve()
+                        // 登录成功后加载组织架构机器人；本次启动只请求一次，失败时保留本地缓存
+                        this.loadCompanyRobots().catch((err: Error) => {
+                            console.error('loadCompanyRobots after login failed', err)
+                        })
                     })
                     .catch((err: OrgServerError) => {
                         this.isServiceAvailable = false
@@ -59,7 +70,193 @@ class OrgServer {
 
     async getRootOrganization(): Promise<Organization[]> {
         let result = await this._post('/api/organization/root');
+        let organizations = result as Organization[]
+        // 根组织获取成功后，按公司根组织请求机器人（内部保证本次启动只请求一次）
+        this.loadCompanyRobots(organizations).catch((err: Error) => {
+            console.error('loadCompanyRobots after root organization failed', err)
+        })
+        return organizations
+    }
+
+    /**
+     * 获取公司根组织下的机器人。响应按 sort 升序由服务端保证，这里仍按 sort 再排一次，
+     * 多个公司根组织下重复的机器人按 robotId 去重。
+     */
+    async getCompanyRobots(companyId: number): Promise<Robot[]> {
+        let result = await this._post('/api/company/robots', { 'companyId': companyId } as Record<string, Object>);
+        let records = result as Record<string, Object>[]
+        let robots: Robot[] = []
+        if (!Array.isArray(records)) {
+            return robots
+        }
+        records.forEach((record: Record<string, Object>) => {
+            let robot = Robot.fromRecord(record)
+            if (robot.robotId) {
+                robots.push(robot)
+            }
+        })
+        return robots
+    }
+
+    /**
+     * 同步读取机器人缓存。首次调用时从 preferences 恢复上次登录缓存的机器人，
+     * 使联系人/选人界面在网络返回前也能正常显示机器人入口。
+     */
+    getCachedRobots(): Robot[] {
+        this.restoreRobots()
+        return this.robots
+    }
+
+    /**
+     * 加载组织架构机器人：先恢复本地缓存，再按公司根组织并发请求并合并去重。
+     * 同一进程内只真正请求一次（登录成功、获取根组织成功等多个入口共享同一个 Promise）。
+     * 所有公司请求都失败时保留本地缓存，避免网络抖动把机器人入口清空。
+     */
+    loadCompanyRobots(companies?: Organization[]): Promise<Robot[]> {
+        if (this.robotsLoadPromise) {
+            return this.robotsLoadPromise
+        }
+        this.robotsLoadPromise = this.doLoadCompanyRobots(companies)
+        return this.robotsLoadPromise
+    }
+
+    private async doLoadCompanyRobots(companies?: Organization[]): Promise<Robot[]> {
+        this.restoreRobots()
+        if (!Config.getOrganizationServer()) {
+            return this.robots
+        }
+
+        let rootOrganizations: Organization[] = companies ?? []
+        if (rootOrganizations.length === 0) {
+            try {
+                rootOrganizations = await this.fetchRootOrganizations()
+            } catch (err) {
+                console.error('loadCompanyRobots get root organization failed', err)
+                return this.robots
+            }
+        }
+
+        let validCompanies = rootOrganizations.filter((org: Organization) => org.id > 0)
+        if (validCompanies.length === 0) {
+            return this.robots
+        }
+
+        let resultList = await Promise.all(validCompanies.map((org: Organization): Promise<Robot[] | null> => {
+            return this.getCompanyRobots(org.id)
+                .then((robots: Robot[]): Robot[] => robots ?? [])
+                .catch((err: Error): null => {
+                    console.error('getCompanyRobots error', org.id, err)
+                    return null
+                })
+        }))
+
+        let successCount = 0
+        let robotMap = new Map<string, Robot>()
+        resultList.forEach((robots: Robot[] | null) => {
+            if (robots === null) {
+                return
+            }
+            successCount++
+            robots.forEach((robot: Robot) => {
+                if (robot.robotId && !robotMap.has(robot.robotId)) {
+                    robotMap.set(robot.robotId, robot)
+                }
+            })
+        })
+
+        if (successCount === 0) {
+            // 全部请求失败：保留缓存，本次启动不再重试
+            return this.robots
+        }
+
+        let merged = Array.from(robotMap.values())
+        merged.sort((a: Robot, b: Robot) => {
+            if (a.sort !== b.sort) {
+                return a.sort - b.sort
+            }
+            return a.robotId < b.robotId ? -1 : (a.robotId > b.robotId ? 1 : 0)
+        })
+
+        this.robots = merged
+        this.robotsRestored = true
+        this.persistRobots()
+        // 通知联系人/选人界面刷新机器人入口与列表
+        wfc.eventEmitter?.emit(EventType.OrgRobotsUpdate)
+        return this.robots
+    }
+
+    /** 退出登录时清理内存缓存，避免同一进程内切换账号后看到上一个账号的机器人 */
+    resetOrganizationRobots(): void {
+        this.robots = []
+        this.robotsRestored = false
+        this.robotsLoadPromise = undefined
+    }
+
+    private async fetchRootOrganizations(): Promise<Organization[]> {
+        let result = await this._post('/api/organization/root');
         return result as Organization[]
+    }
+
+    private restoreRobots(): void {
+        if (this.robotsRestored) {
+            return
+        }
+        this.robotsRestored = true
+        if (!Config.getOrganizationServer()) {
+            return
+        }
+        try {
+            this._ensureInitialized()
+            let context = AppStorage.get<common.UIAbilityContext>('context');
+            if (!context) {
+                return
+            }
+            let preference = data_preferences.getPreferencesSync(context.getApplicationContext(), {
+                name: 'wfcstore'
+            })
+            let raw = preference.getSync(this.robotsStorageKey(), '') as string
+            if (!raw) {
+                return
+            }
+            let records = JSON.parse(raw) as Record<string, Object>[]
+            if (!Array.isArray(records)) {
+                return
+            }
+            let robots: Robot[] = []
+            records.forEach((record: Record<string, Object>) => {
+                let robot = Robot.fromRecord(record)
+                if (robot.robotId) {
+                    robots.push(robot)
+                }
+            })
+            robots.sort((a: Robot, b: Robot) => a.sort - b.sort)
+            this.robots = robots
+        } catch (err) {
+            console.error('restore organization robots failed', err)
+        }
+    }
+
+    private persistRobots(): void {
+        try {
+            let context = AppStorage.get<common.UIAbilityContext>('context');
+            if (!context) {
+                return
+            }
+            let preference = data_preferences.getPreferencesSync(context.getApplicationContext(), {
+                name: 'wfcstore'
+            })
+            preference.putSync(this.robotsStorageKey(),
+                JSON.stringify(this.robots.map((robot: Robot) => robot.toRecord())))
+            preference.flush().catch((err: Error) => {
+                console.error('persist organization robots failed', err)
+            })
+        } catch (err) {
+            console.error('persist organization robots failed', err)
+        }
+    }
+
+    private robotsStorageKey(): string {
+        return `organizationRobots:${this.storageKeySuffix()}`
     }
 
     async getRelationShip(employeeId: string): Promise<OrganizationRelationShip[]> {
@@ -209,6 +406,11 @@ class OrgServer {
      * 这里把 URL 路径首段（app / org / open ...）纳入 key 加以区分。
      */
     private authTokenStorageKey(): string {
+        return `authToken:${this.storageKeySuffix()}`
+    }
+
+    // 按 host-port + URL 路径首段区分不同服务的存储 key
+    private storageKeySuffix(): string {
         let prefix = '';
         try {
             let parsed = url.URL.parseURL(this.baseUrl());
@@ -218,9 +420,7 @@ class OrgServer {
             }
         } catch (e) {
         }
-        return prefix.length > 0
-            ? `authToken:${this.currentHostPort}-${prefix}`
-            : `authToken:${this.currentHostPort}`;
+        return prefix.length > 0 ? `${this.currentHostPort}-${prefix}` : this.currentHostPort;
     }
 
     _init() {

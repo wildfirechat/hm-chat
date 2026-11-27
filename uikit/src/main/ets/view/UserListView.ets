@@ -1,20 +1,29 @@
 import UserInfo from '@wfc/client/src/main/ets/wfc/model/userInfo'
+import wfc from '@wfc/client/src/main/ets/wfc/client/wfc'
+import EventType from '@wfc/client/src/main/ets/wfc/client/wfcEvent'
 import { pinyin4js } from '@ohos/pinyin4js'
 import { UIUserInfo } from '../common/Types'
 import BasicDataSource from '../common/BasicDataSource'
 import UserItemView from './UserItemView'
 import { groupUserInfos } from '../helper/asyncTaskHelper'
-import { Radius, scaledSize } from '../common/design/Tokens'
+import { FontSize, Radius, scaledSize } from '../common/design/Tokens'
+import Robot from '../api/model/robot'
+import orgServer from '../api/orgServer'
+import RobotListModal from '../pages/organization/RobotListModal'
 
 @Component
 export default struct UserListView {
     @StorageProp('fontScale') fontScale: number = 1.0;
     @State filteredUserInfos: UserInfo[] = []
     @State searchInputViewMaxWidth: string = '100%'
+    @State robots: Robot[] = []
+    @State showRobotListModal: boolean = false
     userInfos: UserInfo[] = []
     userInfoDataSource: UserInfoDataSource = new UserInfoDataSource()
     showCategory: boolean = false
     showSearchView: boolean = false
+    // 单选选人界面的根层级显示「机器人」入口，进入机器人列表单选后按原有回调返回 UserInfo
+    showRobotEntry: boolean = false
     onClickUser?: (userInfo: UserInfo) => void
 
     aboutToAppear() {
@@ -23,6 +32,37 @@ export default struct UserListView {
             .then(userInfos => {
                 this.userInfoDataSource.setUserInfos(userInfos)
             })
+
+        if (this.showRobotEntry) {
+            this.robots = orgServer.getCachedRobots()
+            wfc.eventEmitter?.on(EventType.OrgRobotsUpdate, this.onOrgRobotsUpdate)
+            orgServer.loadCompanyRobots()
+                .then((robots: Robot[]) => {
+                    this.robots = robots
+                })
+                .catch((err: Error) => {
+                    console.error('load organization robots failed', err)
+                })
+        }
+    }
+
+    aboutToDisappear(): void {
+        if (this.showRobotEntry) {
+            wfc.eventEmitter?.off(EventType.OrgRobotsUpdate, this.onOrgRobotsUpdate)
+        }
+    }
+
+    onOrgRobotsUpdate = () => {
+        this.robots = orgServer.getCachedRobots()
+        if (this.robots.length === 0) {
+            this.showRobotListModal = false
+        }
+    }
+
+    openRobotList() {
+        // 单选选人界面本身可能已经是全屏弹层（PickContactModal 走 bindContentCover），
+        // 再往导航栈压页会被弹层挡住，这里统一用嵌套弹层展示机器人列表
+        this.showRobotListModal = true
     }
 
     filter(key: string) {
@@ -42,6 +82,24 @@ export default struct UserListView {
             })
     }
 
+    @Builder
+    robotListModal() {
+        if (this.showRobotListModal) {
+            RobotListModal({
+                showRobotListModal: $showRobotListModal,
+                selectMode: true,
+                multiSelect: false,
+                onSingleSelect: (userInfo: UserInfo) => {
+                    this.onClickUser?.(userInfo)
+                }
+            })
+                .height('100%')
+                .width('100%')
+                .margin({ top: px2vp(AppStorage.get<number>('SafeAreaTopHeight')) })
+                .backgroundColor($r('app.color.wf_background'))
+        }
+    }
+
     build() {
         Column() {
             if (this.showSearchView) {
@@ -58,6 +116,38 @@ export default struct UserListView {
                 .height(60)
             }
             List() {
+                if (this.showRobotEntry && this.robots.length > 0) {
+                    ListItem() {
+                        Row() {
+                            Image($r('app.media.ic_robot_colored'))
+                                .draggable(false)
+                                .width(scaledSize(40, this.fontScale))
+                                .height(scaledSize(40, this.fontScale))
+                                .borderRadius(Radius.sm)
+                            Text('机器人')
+                                .maxLines(1)
+                                .fontSize(FontSize.sm)
+                                .margin({ left: 12 })
+                                .textOverflow({ overflow: TextOverflow.Ellipsis })
+                                .fontColor($r('app.color.wf_primary_text'))
+                        }
+                        .width('100%')
+                        .height(60)
+                        .padding({ left: 12, right: 12 })
+                        .stateStyles({
+                            pressed: {
+                                .backgroundColor($r('app.color.wf_item_pressed'))
+                            },
+                            normal: {
+                                .backgroundColor($r('app.color.wf_background'))
+                            }
+                        })
+                        .onClick(() => {
+                            this.openRobotList()
+                        })
+                    }
+                }
+
                 LazyForEach(this.userInfoDataSource, (info: UIUserInfo) => {
                     ListItem() {
                         UserItemView({
@@ -79,6 +169,15 @@ export default struct UserListView {
         }
         .width('100%')
         .height('100%')
+        .bindContentCover(this.showRobotListModal,
+            this.robotListModal(),
+            {
+                modalTransition: ModalTransition.NONE,
+                onDisappear: () => {
+                    // 返回关闭后复位，保证下次点击机器人还能重新打开
+                    this.showRobotListModal = false
+                }
+            })
     }
 }
 

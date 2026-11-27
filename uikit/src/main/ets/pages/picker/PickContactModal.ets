@@ -24,6 +24,7 @@ export default struct PickContactModal {
                             userInfos: this.userInfos,
                             showCategory: true,
                             showSearchView: true,
+                            showRobotEntry: true,
                             onClickUser: this.onClickUser
                         })
                     } else {

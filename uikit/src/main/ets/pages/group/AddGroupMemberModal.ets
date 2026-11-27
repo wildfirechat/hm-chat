@@ -74,6 +74,8 @@ export default struct AddGroupMemberModal {
                         showCategory: true,
                         showSearchView: true,
                         showOrganization: true,
+                        // 拉人入群：与组织通讯录员工一样，允许把组织架构机器人拉进群
+                        showRobotEntry: true,
                     })
                 }
                 .height('100%')

@@ -12,12 +12,16 @@ import router from '@ohos.router'
 import wfc from '@wfc/client/src/main/ets/wfc/client/wfc'
 import { isWideScreen } from '../util/navUtil'
 import waterMarkWindow from '../common/watermark/waterMarkWindow'
+import orgServer from '../api/orgServer'
 
 /**
  * 退出登录：清掉本地保存的账号 token、断开 IM，然后回登录页。
  * @param context 应用上下文（getContext(this).getApplicationContext()）
  */
 export function logout(context: common.Context): void {
+    // 清理内存中的组织架构机器人，避免同一进程内切换账号后短暂显示上一个账号的机器人
+    orgServer.resetOrganizationRobots()
+
     try {
         data_preferences.deletePreferences(context, 'wfcstore')
             .catch((e: Error) => {

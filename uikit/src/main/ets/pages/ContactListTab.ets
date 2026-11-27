@@ -21,6 +21,8 @@ interface ContactListHeader {
     badgeCount: number,
     badgeValue: string,
     action: () => void
+    // 组织架构机器人入口，用于数据刷新时定位并去重
+    isRobot?: boolean
 }
 
 @Component
@@ -71,6 +73,8 @@ export default struct ContactListTab {
     ]
     private scroller: Scroller = new Scroller()
     private lastFavUserCount = 0
+    // 组织架构入口加载完成之前，机器人数据先到了也不插入，保证「机器人」排在组织架构之后
+    private organizationLoaded = false
 
     aboutToAppear() {
         this.contactListHeaders[0].badgeCount = this.contactTabUnreadCount
@@ -83,6 +87,7 @@ export default struct ContactListTab {
         wfc.eventEmitter?.on(EventType.SettingUpdate, this.onSettingUpdate)
         wfc.eventEmitter?.on(EventType.FriendListUpdate, this.onFriendListUpdate)
         wfc.eventEmitter?.on(EventType.FriendRequestUpdate, this.onFriendRequestUpdate)
+        wfc.eventEmitter?.on(EventType.OrgRobotsUpdate, this.onOrgRobotsUpdate)
 
         this.lastFavUserCount = wfc.getUserSettings(UserSettingScope.FavoriteUser).filter(record => record.value === '1').length
     }
@@ -94,6 +99,7 @@ export default struct ContactListTab {
         wfc.eventEmitter?.off(EventType.SettingUpdate, this.onSettingUpdate)
         wfc.eventEmitter?.off(EventType.FriendListUpdate, this.onFriendListUpdate)
         wfc.eventEmitter?.off(EventType.FriendRequestUpdate, this.onFriendRequestUpdate)
+        wfc.eventEmitter?.off(EventType.OrgRobotsUpdate, this.onOrgRobotsUpdate)
     }
 
     onConnectionStatusChange = (status: number) => {
@@ -121,6 +127,10 @@ export default struct ContactListTab {
     onFriendRequestUpdate = () => {
         this.loadUnreadFriendRequestCount()
     }
+    onOrgRobotsUpdate = () => {
+        this.refreshRobotHeader()
+    }
+
     onUserOnlineState = (status: number) => {
         let userOnlineStateMap = wfc.getUserOnlineStateMap();
 
@@ -168,7 +178,9 @@ export default struct ContactListTab {
         })
 
         let myOrgRelations = await orgServer.getRelationShip(wfc.getUserId())
-        let orgIds = myOrgRelations.map(rs => rs.organizationId)
+        // 与 iOS WFCUOrganizationCache.bottomOrganizationIds 对齐：
+        // 只展示当前用户直属（bottom=true）的部门，而不是把用户所在的整条组织路径都展示出来
+        let orgIds = myOrgRelations.filter(rs => rs.bottom).map(rs => rs.organizationId)
         let myOrgs = await orgServer.getOrganizations(orgIds)
         myOrgs.forEach(org => {
             this.contactListHeaders.push({
@@ -181,6 +193,43 @@ export default struct ContactListTab {
                 }
             })
 
+        })
+
+        this.organizationLoaded = true
+        // 先展示上次缓存的机器人入口，网络返回后再刷新；不阻塞组织架构入口的展示
+        this.refreshRobotHeader()
+        orgServer.loadCompanyRobots()
+            .then(() => {
+                this.refreshRobotHeader()
+            })
+            .catch((err: Error) => {
+                console.error('load organization robots failed', err)
+            })
+    }
+
+    // 组织架构入口之下增加独立的「机器人」item，有机器人才显示
+    refreshRobotHeader() {
+        let robots = orgServer.getCachedRobots()
+        let index = this.contactListHeaders.findIndex((header: ContactListHeader) => header.isRobot === true)
+        if (robots.length === 0) {
+            if (index >= 0) {
+                this.contactListHeaders.splice(index, 1)
+            }
+            return
+        }
+        if (!this.organizationLoaded || index >= 0) {
+            // 组织架构还没加载完时等它加载完再插入，避免机器人排到组织架构前面
+            return
+        }
+        this.contactListHeaders.push({
+            title: '机器人',
+            icon: $r('app.media.ic_robot_colored'),
+            badgeCount: 0,
+            badgeValue: '',
+            isRobot: true,
+            action: () => {
+                pushOrReplaceDetail(this.mainNavPathStack, uikitNavigationDestinations.RobotListPage, {} as Record<string, Object>)
+            }
         })
     }
 

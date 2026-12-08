@@ -49,13 +49,13 @@ export default class EntryAbility extends UIAbility {
         AppStorage.setOrCreate<ConfigurationConstant.ColorMode>('currentColorMode', this.context.config.colorMode);
         this.applicationContext = this.context.getApplicationContext()
 
-        // // 全WSS模式设置，必须在wfc.init(创建mars实例)之前调用
-        // // 使用websocket长连接，只有2026.9.11之后的服务才可以支持
-        // wfc.setUseWebsocket(true);
-        // // 使用TLS，按连接方式二选一：
-        // // 1) 域名连接、公网CA签发的证书：走系统信任链校验。系统信任链需要API 20+，
-        // //    更低版本的设备请用方式2传入证书，否则找不到根证书时SDK会关闭证书校验。
-        // // wfc.UseTls(false, []);
+        // ===== 全WSS模式设置，必须在wfc.init(创建mars实例)之前调用 =====
+        // 本部署为「全WSS单入口模式」：原始客户端长短连接都走 HTTPS/WSS（对外只有 443），必须打开。
+        // 使用websocket长连接，只有2026.9.11之后的服务才可以支持
+        wfc.setUseWebsocket(true);
+        // 使用TLS：本部署使用公网 CA 通配符证书（*.capinfo.com.cn），走系统信任链校验。
+        // 注意：系统信任链需要 API 20+，更低版本设备请改为传入自签名证书路径（见下方注释）。
+        wfc.UseTls(false, []);
         // // // 2) IP直连、自签名证书：传入证书文件路径。证书放在chat/src/main/resources/resfile/目录下，resfile在沙箱里是真实文件，可直接用路径。
         // // //    证书加载失败时不要降级成UseTls(true, [])：那样只加密不校验证书，可被中间人攻击。
         // wfc.UseTls(false, [this.context.resourceDir + '/ip.crt']);

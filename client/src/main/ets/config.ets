@@ -24,7 +24,7 @@ export default class Config {
     // 默认的app server使用端口是8888，注意端口号别忘记了。
     // 上线建议使用https，使用https更安全。
     //static APP_SERVER = 'http://app.wildfirechat.net:8888';
-    static APP_SERVER = 'https://app.wildfirechat.net';
+    static APP_SERVER = 'https://hongdi-im.capinfo.com.cn/app';
     // 应用服务备选地址，双网环境下使用。
     static APP_SERVER_BACKUP = null as string | null;
 
@@ -38,17 +38,17 @@ export default class Config {
 
     // 组织结构服务地址，如果没有部署组织结构服务，或者不需要组织结构的话，可置为 null
     // 组织结构项目：https://github.com/wildfirechat/organization-platform 或 https://gitee.com/wfchat/organization-platform
-    static ORGANIZATION_SERVER = 'https://org.wildfirechat.net';
+    static ORGANIZATION_SERVER = '';
     // 组织结构服务备选地址，双网环境下使用。
     static ORGANIZATION_SERVER_BACKUP = null as string | null;
 
     // 接龙服务地址，如果需要接龙功能，请部署接龙服务，然后这里填上接龙服务地址；如果不需要接龙功能，请置为 null
-    static COLLECTION_SERVER_ADDRESS = "https://jielong.wildfirechat.net";
+    static COLLECTION_SERVER_ADDRESS = '';
     // 接龙服务备选地址，双网环境下使用。
     static COLLECTION_SERVER_ADDRESS_BACKUP = null as string | null;
 
     // 投票服务地址，如果需要投票功能，请部署投票服务，然后这里填上投票服务地址；如果不需要投票功能，请置为 null
-    static POLL_SERVER_ADDRESS = 'https://poll.wildfirechat.net';
+    static POLL_SERVER_ADDRESS = '';
     // 投票服务备选地址，双网环境下使用。
     static POLL_SERVER_ADDRESS_BACKUP = null as string | null;
 
@@ -63,7 +63,7 @@ export default class Config {
     // 关于语音识别服务请参考：https://gitee.com/wfchat/asr-api
     // 请求时会在 HTTP header authCode 中带上从 IM 服务获取的认证码，由 asr-api 校验。
     // 野火提供的测试服务会记录语音文件和识别出的文字，上线会有泄密风险，请务必部署自己的服务。
-    static ASR_SERVER_URL = 'https://app.wildfirechat.net/asr/api/recognize' as string | null;
+    static ASR_SERVER_URL = null as string | null;
     // 语音消息转文字服务备选地址，双网环境下使用。
     static ASR_SERVER_BACKUP_URL = null as string | null;
 
@@ -72,7 +72,7 @@ export default class Config {
     // 请配置为 asr-api 的实时语音识别地址，例如 wss://example.com/asr/api/stream，连接时会在 HTTP header authCode 中带上从 IM 服务获取的认证码。
     // 内网测试时也可以直连 wf-voice 的 WebSocket 地址（默认端口 12436），例如 ws://192.168.1.100:12436。wf-voice 本身没有鉴权，也不支持 wss，请勿直接暴露到公网。
     // 野火提供的测试服务会记录语音和识别出的文字，上线会有泄密风险，请务必部署自己的服务。
-    static ASR_STREAM_SERVER_URL = 'wss://app.wildfirechat.net/asr/api/stream' as string | null;
+    static ASR_STREAM_SERVER_URL = null as string | null;
     // 实时语音输入服务备选地址，双网环境下使用。
     static ASR_STREAM_SERVER_BACKUP_URL = null as string | null;
     // 实时语音输入是否边说边出字。开启时说话过程中实时显示正在说的这句话，说完后修正为这句的最终结果；关闭时每说完一句才显示这句话。
@@ -86,7 +86,7 @@ export default class Config {
     // !!! 我们提供的服务仅供用户测试和体验，为了保证测试可用，我们会不定期的更改密码. !!!
     // 上线时，请一定要切换为你们自己部署的服务
     // 格式: [uri, 用户名, 密码]，可以添加多个
-    static ICE_SERVERS = [['turn:turn.wildfirechat.net:3478', 'wfchat', 'wfchatpwd']];
+    static ICE_SERVERS = [['turn:172.20.146.198:3478', 'wfav', 'WfAv2026!turn']];
     static LANGUAGE = 'zh_CN';
 
     static SDK_PLATFORM_WINDOWS = 3;

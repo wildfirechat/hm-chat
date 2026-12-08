@@ -26,6 +26,9 @@ export class UIKit {
         // 对讲：开关打开时初始化对讲 SDK，之后在任意界面都能收听别人的对讲
         pttManager.init(context)
         avenginekitImpl.setup(context, new AVEngineCallbackImpl(context, this.mainNavPathStack));
+        //本部署采用「音视频单端口化」：janus 在内网，客户端必须经 TURN(3478) 中继，不直连 janus 的 UDP 端口
+        //仅高级版音视频 SDK 有效（avenginekit.har-conference）
+        avenginekit.FORCE_RELAY = true;
         avenginekit.SCREEN_SHARING_REPLACE_MODE = true;
         // 仅高级版音视频 SDK 支持
         // avenginekit.VIDEO_PROFILE = VideoProfile.VP360P_8;

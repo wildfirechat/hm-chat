@@ -88,6 +88,7 @@ export default class Config {
     // 格式: [uri, 用户名, 密码]，可以添加多个
     static ICE_SERVERS = [
         ['turn:im-bete-poc.lgdg.cc:3478', 'turnuser', 'WfPoc#2026Turn'],
+        ['turn:im-bete-poc.lgdg.cc:3479', 'turnuser', 'WfPoc#2026Turn'],   // 第二台 TURN（LB 入口 3479 → .134）
     ];
     static LANGUAGE = 'zh_CN';
 

@@ -1,0 +1,348 @@
+import wfc from "./wfc/client/wfc";
+import ConnectionStatus from "./wfc/client/connectionStatus";
+import { deviceInfo } from '@kit.BasicServicesKit';
+
+export default class Config {
+    // 调试用
+    static ENABLE_AUTO_LOGIN = true;
+    // 是否支持多人音视频通话
+    static ENABLE_MULTI_VOIP_CALL = true;
+    // 是否支持1对1音视频通话
+    static ENABLE_SINGLE_VOIP_CALL = true;
+    // 是否开启水印功能（开启后在所有页面上叠加显示「用户ID + 时间」的满屏水印）
+    static ENABLE_WATER_MARK = true;
+
+    static DEFAULT_PORTRAIT_URL = 'data:image/png;base64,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';
+    static DEFAULT_GROUP_PORTRAIT_URL = 'data:image/png;base64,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'
+
+    static DEFAULT_ORGANIZATION_PORTRAIT_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAAACXBIWXMAAAsTAAALEwEAmpwYAAABlUlEQVR4nO2aIW7DQBBFc409UJRD9AoFJr1DeUADSrogoDws8EslloKCLeUEOcDWEzWtii133d2xH/h0ZD/9Pzs72lVSMBRGM1gBL/zJQAAUAK1kinCgAGg4UH4nASIsABoOVPkoEmEtBGDcN5PodFgvA+Dm+WMSfUFcDMDm/WK79jObANgC0HAgETZ6oDhEjENEnMKMMWIONAbplkHauIlwlTPuwprhMuFhd74vFHJpccuEDeus6UHHfXMHXcJVVTswARCACQcGIpwqaDP0QAHQcKAYY4wxpkLFJQ3Sp8M6+1ONp5fX3ztublUHMP64xYuqBZgyfpiXmgAUAA0Higibh35FDxQADQc6jltkjAkATDjQb9wiEQ6+AY5dGqQZ1MwKcHu8DNLj23nwz9ZeMyvA7toP0vb4/W5lDjUBeAWg4UARYRf9KtIDewB2ONBv3CIR7gHY4UC/cYtEuAdghwP/Z00UndTMskwY+worzaBmFoAoADBlNgIOFACtZGvBgQKg4UD5PeGJsABoOFDlo0iEVQbgDWanvolAkB8PAAAAAElFTkSuQmCC';
+    static DEFAULT_DEPARTMENT_PORTRAIT_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAFAAAABQCAYAAACOEfKtAAAAAXNSR0IArs4c6QAAAIRlWElmTU0AKgAAAAgABQESAAMAAAABAAEAAAEaAAUAAAABAAAASgEbAAUAAAABAAAAUgEoAAMAAAABAAIAAIdpAAQAAAABAAAAWgAAAAAAAABIAAAAAQAAAEgAAAABAAOgAQADAAAAAQABAACgAgAEAAAAAQAAAFCgAwAEAAAAAQAAAFAAAAAAwtohTAAAAAlwSFlzAAALEwAACxMBAJqcGAAAAVlpVFh0WE1MOmNvbS5hZG9iZS54bXAAAAAAADx4OnhtcG1ldGEgeG1sbnM6eD0iYWRvYmU6bnM6bWV0YS8iIHg6eG1wdGs9IlhNUCBDb3JlIDYuMC4wIj4KICAgPHJkZjpSREYgeG1sbnM6cmRmPSJodHRwOi8vd3d3LnczLm9yZy8xOTk5LzAyLzIyLXJkZi1zeW50YXgtbnMjIj4KICAgICAgPHJkZjpEZXNjcmlwdGlvbiByZGY6YWJvdXQ9IiIKICAgICAgICAgICAgeG1sbnM6dGlmZj0iaHR0cDovL25zLmFkb2JlLmNvbS90aWZmLzEuMC8iPgogICAgICAgICA8dGlmZjpPcmllbnRhdGlvbj4xPC90aWZmOk9yaWVudGF0aW9uPgogICAgICA8L3JkZjpEZXNjcmlwdGlvbj4KICAgPC9yZGY6UkRGPgo8L3g6eG1wbWV0YT4KGV7hBwAAAjlJREFUeAHt28FOwkAQgOGt8UF4Cg0nOJjo1bfgEfRkPekj8BZeOGjigRuRcNeTJ30NsW0g2UzatTNTpE3+JiS7dGba/dgAW0oIbAgggAACCCCAAAIIIIAAAgMTyI59vlcPq2lxDuVDtT3fjnNVwoGCTw9UV1N2us3CnSZhF5sbcjpP6QNgNajri7NWg/v4/A7vxaMv20lfTmSo5wGg85UDEECngDOdGQigU8CZzgwE0CngTGcGAugUcKYzAwF0CjjTmYEAOgWc6b25nPX0unYO5TjpfQBcZtvawY9+QhgV7zHL2r08mRYoLvXnl4+retp06r/u5UPEyQ0ggE4BZzozEECngDOdGQigU8CZ3smtHdbbM1LnXnyJnmZZmBRfsu9TcZZ9Xd4W0tVKxHp7RuP496+s8baPxrq7HflfAW33dwVYHe/lZrwfd9vjN8aVK5ES7xA1Gw9q2MGHiAEtTgEw1jC0ATSgxSkAxhqGNoAGtDgFwFjD0AbQgBanABhrGNoAGtDiFNXKIbHmTf4AlFp7DqVmjBa3tUu5xjVv+UoUvwBN4uJRO4/asjmUmvK8q74WsEqaz85ri8knF5uvsNi0+0vCUGrKMfIeKEWUfQCVYDIcQCmi7AOoBJPhAEoRZR9AJZgMB1CKKPsAKsFkOIBSRNkHUAkmwwGUIso+gEowGQ6gFFH2AVSCyXDT5azZ/E3WcfeHUlMOVAvY9JcEWVfTH0pNzZiIRQABBBBAAAEEEEAAAQQQ6K/ALz1vZTdxNVa5AAAAAElFTkSuQmCC';
+    // 默认缩略图，200 x200，#d3d3d3
+    static DEFAULT_THUMBNAIL_URL = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAADICAYAAACtWK6eAAAAAXNSR0IArs4c6QAABSlJREFUeF7t1bERwzAMBEGx//JYkN2A5eDSX+UIsOCNzr338/gIEPgpcATiZRB4FxCI10Hgj4BAPA8CAvEGCDQBf5DmZmpEQCAjh7ZmExBIczM1IiCQkUNbswkIpLmZGhEQyMihrdkEBNLcTI0ICGTk0NZsAgJpbqZGBAQycmhrNgGBNDdTIwICGTm0NZuAQJqbqREBgYwc2ppNQCDNzdSIgEBGDm3NJiCQ5mZqREAgI4e2ZhMQSHMzNSIgkJFDW7MJCKS5mRoREMjIoa3ZBATS3EyNCAhk5NDWbAICaW6mRgQEMnJoazYBgTQ3UyMCAhk5tDWbgECam6kRAYGMHNqaTUAgzc3UiIBARg5tzSYgkOZmakRAICOHtmYTEEhzMzUiIJCRQ1uzCQikuZkaERDIyKGt2QQE0txMjQgIZOTQ1mwCAmlupkYEBDJyaGs2AYE0N1MjAgIZObQ1m4BAmpupEQGBjBzamk1AIM3N1IiAQEYObc0mIJDmZmpEQCAjh7ZmExBIczM1IiCQkUNbswkIpLmZGhEQyMihrdkEBNLcTI0ICGTk0NZsAgJpbqZGBAQycmhrNgGBNDdTIwICGTm0NZuAQJqbqREBgYwc2ppNQCDNzdSIgEBGDm3NJiCQ5mZqREAgI4e2ZhMQSHMzNSIgkJFDW7MJCKS5mRoREMjIoa3ZBATS3EyNCAhk5NDWbAICaW6mRgQEMnJoazYBgTQ3UyMCAhk5tDWbgECam6kRAYGMHNqaTUAgzc3UiIBARg5tzSYgkOZmakRAICOHtmYTEEhzMzUiIJCRQ1uzCQikuZkaERDIyKGt2QQE0txMjQgIZOTQ1mwCAmlupkYEBDJyaGs2AYE0N1MjAgIZObQ1m4BAmpupEQGBjBzamk1AIM3N1IiAQEYObc0mIJDmZmpEQCAjh7ZmExBIczM1IiCQkUNbswkIpLmZGhEQyMihrdkEBNLcTI0ICGTk0NZsAgJpbqZGBAQycmhrNgGBNDdTIwICGTm0NZuAQJqbqREBgYwc2ppNQCDNzdSIgEBGDm3NJiCQ5mZqREAgI4e2ZhMQSHMzNSIgkJFDW7MJCKS5mRoREMjIoa3ZBATS3EyNCAhk5NDWbAICaW6mRgQEMnJoazYBgTQ3UyMCAhk5tDWbgECam6kRAYGMHNqaTUAgzc3UiIBARg5tzSYgkOZmakRAICOHtmYTEEhzMzUiIJCRQ1uzCQikuZkaERDIyKGt2QQE0txMjQgIZOTQ1mwCAmlupkYEBDJyaGs2AYE0N1MjAgIZObQ1m4BAmpupEQGBjBzamk1AIM3N1IiAQEYObc0mIJDmZmpEQCAjh7ZmExBIczM1IiCQkUNbswkIpLmZGhEQyMihrdkEBNLcTI0ICGTk0NZsAgJpbqZGBAQycmhrNgGBNDdTIwICGTm0NZuAQJqbqREBgYwc2ppNQCDNzdSIgEBGDm3NJiCQ5mZqREAgI4e2ZhMQSHMzNSIgkJFDW7MJCKS5mRoREMjIoa3ZBATS3EyNCAhk5NDWbAICaW6mRgQEMnJoazYBgTQ3UyMCAhk5tDWbgECam6kRAYGMHNqaTUAgzc3UiIBARg5tzSYgkOZmakRAICOHtmYTEEhzMzUiIJCRQ1uzCQikuZkaERDIyKGt2QQE0txMjQgIZOTQ1mwCAmlupkYEBDJyaGs2AYE0N1MjAgIZObQ1m4BAmpupEQGBjBzamk1AIM3N1IiAQEYObc0mIJDmZmpEQCAjh7ZmExBIczM1IvAFWDC2pw/rRZEAAAAASUVORK5CYII='
+
+    // APP SERVER的地址，不能省略http(s)前缀。
+    // 默认的app server使用端口是8888，注意端口号别忘记了。
+    // 上线建议使用https，使用https更安全。
+    //static APP_SERVER = 'http://app.wildfirechat.net:8888';
+    static APP_SERVER = 'https://aiwork-im.lgdg.cc/app';
+    // 应用服务备选地址，双网环境下使用。
+    static APP_SERVER_BACKUP = null as string | null;
+
+    // 主网媒体地址前缀，双网环境下用于头像/媒体类消息的 URL 转换。
+    // 只在双网环境下配置，不需要双网时保持为 null。
+    static MAIN_MEDIA_URL_PREFIX = null as string | null;
+
+    // 备网媒体地址前缀，双网环境下用于头像/媒体类消息的 URL 转换。
+    // 只在双网环境下配置，不需要双网时保持为 null。
+    static BACKUP_MEDIA_URL_PREFIX = null as string | null;
+
+    // 组织结构服务地址，如果没有部署组织结构服务，或者不需要组织结构的话，可置为 null
+    // 组织结构项目：https://github.com/wildfirechat/organization-platform 或 https://gitee.com/wfchat/organization-platform
+    static ORGANIZATION_SERVER = 'https://aiwork-im.lgdg.cc/org';
+    // 组织结构服务备选地址，双网环境下使用。
+    static ORGANIZATION_SERVER_BACKUP = null as string | null;
+
+    // 接龙服务地址，如果需要接龙功能，请部署接龙服务，然后这里填上接龙服务地址；如果不需要接龙功能，请置为 null
+    static COLLECTION_SERVER_ADDRESS = 'https://aiwork-im.lgdg.cc/collection' as string | null;
+    // 接龙服务备选地址，双网环境下使用。
+    static COLLECTION_SERVER_ADDRESS_BACKUP = null as string | null;
+
+    // 投票服务地址，如果需要投票功能，请部署投票服务，然后这里填上投票服务地址；如果不需要投票功能，请置为 null
+    static POLL_SERVER_ADDRESS = 'https://aiwork-im.lgdg.cc/poll' as string | null;
+    // 投票服务备选地址，双网环境下使用。
+    static POLL_SERVER_ADDRESS_BACKUP = null as string | null;
+
+    // 归档服务器地址，用于加载历史归档消息
+    // 归档服务项目：https://github.com/wildfirechat/archive-server
+    // 如果没有部署归档服务，或者不需要加载历史归档消息的话，可置为 null 或空字符串
+    static ARCHIVE_SERVER_ADDRESS = ''; //'http://192.168.1.81:8088'
+    // 归档服务备选地址，双网环境下使用。
+    static ARCHIVE_SERVER_ADDRESS_BACKUP = null as string | null;
+
+    // 语音消息转文字服务地址，配置之后，长按语音消息，会显示「转文字」菜单；不需要时置为 null。
+    // 关于语音识别服务请参考：https://gitee.com/wfchat/asr-api
+    // 请求时会在 HTTP header authCode 中带上从 IM 服务获取的认证码，由 asr-api 校验。
+    // 野火提供的测试服务会记录语音文件和识别出的文字，上线会有泄密风险，请务必部署自己的服务。
+    static ASR_SERVER_URL = 'https://aiwork-im.lgdg.cc/asr/api/recognize' as string | null;
+    // 语音消息转文字服务备选地址，双网环境下使用。
+    static ASR_SERVER_BACKUP_URL = null as string | null;
+
+    // 实时语音输入服务地址，配置之后，输入框右侧会显示麦克风按钮，按住录音时也可以滑动到「转文字」；不需要时置为 null。
+    // 关于语音识别服务请参考：https://gitee.com/wfchat/asr-api
+    // 请配置为 asr-api 的实时语音识别地址，例如 wss://example.com/asr/api/stream，连接时会在 HTTP header authCode 中带上从 IM 服务获取的认证码。
+    // 内网测试时也可以直连 wf-voice 的 WebSocket 地址（默认端口 12436），例如 ws://192.168.1.100:12436。wf-voice 本身没有鉴权，也不支持 wss，请勿直接暴露到公网。
+    // 野火提供的测试服务会记录语音和识别出的文字，上线会有泄密风险，请务必部署自己的服务。
+    static ASR_STREAM_SERVER_URL = 'wss://aiwork-im.lgdg.cc/asr/api/stream' as string | null;
+    // 实时语音输入服务备选地址，双网环境下使用。
+    static ASR_STREAM_SERVER_BACKUP_URL = null as string | null;
+    // 实时语音输入是否边说边出字。开启时说话过程中实时显示正在说的这句话，说完后修正为这句的最终结果；关闭时每说完一句才显示这句话。
+    // 开启后 wf-voice 会在说话过程中反复识别正在说的这句话，服务端 CPU 占用更高。旧版本 wf-voice 不支持，开启后效果和关闭一样。
+    static ENABLE_ASR_PARTIAL_RESULT = true;
+
+    // 野火二维码 scheme，不要修改，如果需要修改的话，所有端都需要一起修改
+    static QR_CODE_PREFIX_PC_SESSION = "wildfirechat://pcsession/";
+
+    // turn server 配置，可以添加多个
+    // !!! 我们提供的服务仅供用户测试和体验，为了保证测试可用，我们会不定期的更改密码. !!!
+    // 上线时，请一定要切换为你们自己部署的服务
+    // 格式: [uri, 用户名, 密码]，可以添加多个
+    static ICE_SERVERS = [
+        ['turn:aiwork-im.lgdg.cc:3478', 'wfchat', 'WFpocTurn8Pass'],
+        ['turn:aiwork-im.lgdg.cc:3479', 'wfchat', 'WFpocTurn8Pass']
+    ];
+    static LANGUAGE = 'zh_CN';
+
+    static SDK_PLATFORM_WINDOWS = 3;
+    static SDK_PLATFORM_OSX = 4;
+    static SDK_PLATFORM_WEB = 5;
+    static SDK_PLATFORM_WX = 6;
+    static SDK_PLATFORM_HARMONY = 10;
+    static SDK_PLATFORM_HARMONY_PAD = 11;
+    static SDK_PLATFORM_HARMONY_PC = 12;
+
+    //当前的平台，默认是 SDK_PLATFORM_HARMONY；平板设备会自动按 Pad 平台(11)上报
+    static CURRENT_PLATFORM = Config.SDK_PLATFORM_HARMONY;
+
+    /**
+     * 是否为平板设备（用于平台身份决策，如登录 platform）。
+     * 依据设备类型判定并保持稳定，与窗口宽度的布局决策（windowSizeManager 断点）无关：
+     * 用户拖拽分屏改变窗口宽度不应改变平台身份（token 与 clientId+platform 强绑定）。
+     */
+    static isPadDevice(): boolean {
+        try {
+            let type = deviceInfo.deviceType;
+            return type === 'tablet' || type === '2in1';
+        } catch (e) {
+            return false;
+        }
+    }
+
+    // html5 audio 标签不能播放amr格式的音频，需要将amr格式转换为mp3格式
+    // 本服务传入amr音频文件的地址，将音频文件转换为mp3格式，并以application/octet-stream的格式返回
+    // 如果语音消息很多，建议使用cdn
+    static getAmrToMp3ServerAddress(): string {
+        return (Config.getAppServer() || Config.APP_SERVER) + '/amr2mp3?path=';
+    }
+    // 文件传输助手ID
+    static FILE_HELPER_ID = 'wfc_file_transfer';
+
+    /**
+     * 允许重新编辑多长时间内的撤回消息，单位是秒
+     */
+    static RECALL_REEDIT_TIME_LIMIT = 60;
+
+    /**
+     * 允许 撤回多长时间内的撤回消息，单位是秒
+     */
+    static  RECALL_TIME_LIMIT = 60;
+
+    static SECRET_CHAT_MEDIA_DECODE_SERVER_PORT = 7982;
+    // 如果不支持工作台，将其置空即可
+    static OPEN_PLATFORM_WORK_SPACE_URL = 'https://aiwork-im.lgdg.cc/open/work.html';
+    // 工作台备选地址，双网环境下使用。
+    static OPEN_PLATFORM_WORK_SPACE_URL_BACKUP = null as string | null;
+    static OPEN_PLATFORM_SERVE_PORT = 7983;
+
+    // 允许主动加入多人音视频通话
+    static ENABLE_MULTI_CALL_AUTO_JOIN = false;
+
+    // 需要专业版 im-server 才支持，是否打开语音对讲功能，和对讲机类似的功能，不是发送语音消息
+    static ENABLE_PTT = true;
+
+    // 是否开启滑动验证。如果关闭，需要在应用服务端也关闭滑动验证。
+    static ENABLE_SLIDE_VERIFY = true;
+
+    // 验证码登录成功后，是否弹出「设置新密码」界面（app-server 返回 resetCode 时，用于把初始密码改成新密码）。
+    // 默认关闭，和 android / ios 保持一致；密码登录（用初始密码时）不受此开关影响。
+    static ENABLE_RESET_PASSWORD_AFTER_CODE_LOGIN = false;
+
+    // 发送日志命令，当发送此文本消息时，会把协议栈日志发送到当前会话中，为空时关闭此功能。
+    static SEND_LOG_COMMAND = '*#marslog#';
+
+    // AI机器人ID
+    static AI_ROBOT = "FireRobot";
+
+    // 禁止发送的文件类型
+    static DISABLED_SEND_FILE_TYPES = ['exe', 'bat', 'apk'];
+    // 禁止接收/下载的文件类型
+    static DISABLED_RECEIVE_FILE_TYPES = ['exe', 'bat', 'apk'];
+    // 打开消息链接的策略，0=不限制, 1=提醒, 2=禁止
+    static OPEN_LINK_POLICY = 1;
+
+    // AI会议纪要机器人ID，用于会议纪要消息跳转
+    static AI_MINUTES_ROBOT_ID = "robotminutes";
+
+    // 会议纪要详情页地址
+    static MINUTES_URL = null as string | null;   // 未部署会议纪要服务
+    // 会议纪要详情页备选地址，双网环境下使用。
+    static MINUTES_URL_BACKUP = null as string | null;
+
+    // 用户协议地址
+    static USER_AGREEMENT_URL = "https://example.com/user_agreement.html";
+
+    //  隐私协议地址
+    static PRIVACY_AGREEMENT_URL = "https://example.com/user_privacy.html";
+
+    // webview 的 UA 扩展标识，追加在系统默认 UA 之后，供 H5 页面识别本客户端。置空则不追加。
+    // 注意：不要整条替换系统默认 UA，默认 UA 里的设备类型/系统版本/内核版本是随设备变化的。
+    static WEB_USER_AGENT_SUFFIX = 'WF-DSBridge';
+
+    // webview 是否强制以移动端身份访问网页。
+    // ArkWeb 默认 UA 只有手机(Phone)才带 "Mobile" 字段，平板(Tablet)/2in1(PC) 不带；而网站普遍靠
+    // "Mobile" 判断是否返回移动版页面，ArkWeb 也靠它决定是否解析 <meta name="viewport">，
+    // 两者叠加会让平板上的 H5 页面按桌面版布局。置为 true 时在这些设备上补上 "Mobile"，
+    // 让工作台等页面统一使用移动版。如果希望平板加载桌面版页面，置为 false 即可。
+    static FORCE_MOBILE_WEB_UA = false;
+
+    /**
+     * 基于系统默认 UA 构造 webview 实际使用的 UA。
+     *
+     * @param defaultUserAgent 系统默认 UA，来自 WebviewController.getUserAgent()
+     * @returns 追加了移动端标识和应用标识之后的 UA
+     */
+    static buildWebUserAgent(defaultUserAgent: string): string {
+        let ua = defaultUserAgent;
+        if (Config.FORCE_MOBILE_WEB_UA && !ua.includes('Mobile')) {
+            ua += ' Mobile';
+        }
+        if (Config.WEB_USER_AGENT_SUFFIX && !ua.includes(Config.WEB_USER_AGENT_SUFFIX)) {
+            ua += ' ' + Config.WEB_USER_AGENT_SUFFIX;
+        }
+        return ua;
+    }
+
+    static getWFCPlatform() {
+        // 平板设备自动按 Pad 平台（11）上报，手机保持手机平台（10），实现手机+平板多端同时在线
+        if (Config.CURRENT_PLATFORM === Config.SDK_PLATFORM_HARMONY && Config.isPadDevice()) {
+            return Config.SDK_PLATFORM_HARMONY_PAD;
+        }
+        return Config.CURRENT_PLATFORM;
+    }
+
+    /**
+     * 根据当前网络状态在主/备地址之间选择。
+     *
+     * @param main 主网地址
+     * @param backup 备网地址
+     * @returns 实际应使用的地址
+     */
+    static selectServer(main: string | null, backup: string | null): string | null {
+        if (!main && !backup) {
+            return null;
+        }
+        if (!backup) {
+            return main;
+        }
+        if (!main) {
+            return backup;
+        }
+        if (wfc.getConnectionStatus() === ConnectionStatus.ConnectionStatusConnected) {
+            return wfc.connectedToMainNetwork() ? main : backup;
+        }
+        return main;
+    }
+
+    static getAppServer(): string | null {
+        return Config.selectServer(Config.APP_SERVER, Config.APP_SERVER_BACKUP);
+    }
+
+    static getOrganizationServer(): string | null {
+        return Config.selectServer(Config.ORGANIZATION_SERVER, Config.ORGANIZATION_SERVER_BACKUP);
+    }
+
+    static getCollectionServerAddress(): string | null {
+        return Config.selectServer(Config.COLLECTION_SERVER_ADDRESS, Config.COLLECTION_SERVER_ADDRESS_BACKUP);
+    }
+
+    static getPollServerAddress(): string | null {
+        return Config.selectServer(Config.POLL_SERVER_ADDRESS, Config.POLL_SERVER_ADDRESS_BACKUP);
+    }
+
+    static getArchiveServerAddress(): string | null {
+        return Config.selectServer(Config.ARCHIVE_SERVER_ADDRESS, Config.ARCHIVE_SERVER_ADDRESS_BACKUP);
+    }
+
+    static getWorkspaceUrl(): string | null {
+        return Config.selectServer(Config.OPEN_PLATFORM_WORK_SPACE_URL, Config.OPEN_PLATFORM_WORK_SPACE_URL_BACKUP);
+    }
+
+    static getMinutesUrl(): string | null {
+        return Config.selectServer(Config.MINUTES_URL, Config.MINUTES_URL_BACKUP);
+    }
+
+    static getAsrServerUrl(): string | null {
+        return Config.selectServer(Config.ASR_SERVER_URL, Config.ASR_SERVER_BACKUP_URL);
+    }
+
+    static getAsrStreamServerUrl(): string | null {
+        return Config.selectServer(Config.ASR_STREAM_SERVER_URL, Config.ASR_STREAM_SERVER_BACKUP_URL);
+    }
+
+
+    /**
+     * 网络地址重定向
+     *
+     * 仅当双网环境时，需要特殊处理，默认原样返回
+     *
+     * @param {string} url
+     * @return {string} newUrl
+     */
+    static urlRedirect(url: string) {
+        if (!url) {
+            return url;
+        }
+        if (!Config.MAIN_MEDIA_URL_PREFIX || !Config.BACKUP_MEDIA_URL_PREFIX) {
+            return url;
+        }
+
+        if (wfc.connectedToMainNetwork()) {
+            // 主网下，把备网媒体前缀替换成主网的
+            url = url.replace(Config.BACKUP_MEDIA_URL_PREFIX, Config.MAIN_MEDIA_URL_PREFIX);
+        } else {
+            // 备网下，把主网媒体前缀替换成备网的
+            url = url.replace(Config.MAIN_MEDIA_URL_PREFIX, Config.BACKUP_MEDIA_URL_PREFIX);
+        }
+        return url;
+    }
+
+    /**
+     * 双网环境时，判断是否是备选网络
+     * @return {boolean}
+     */
+    static isUseBackupAddress() {
+        if (wfc.getConnectionStatus() === ConnectionStatus.ConnectionStatusConnected) {
+            return !wfc.connectedToMainNetwork();
+        }
+        return false;
+    }
+
+    /**
+     * 表情 base 路径
+     * @return {string}
+     */
+    static emojiBaseUrl() {
+        // 表情的 baseUrl，一定要求以 / 结尾
+        let emojiBaseUrl = 'https://aiwork-im.lgdg.cc/web-static/twemoji/assets/';
+        // 实例代码
+        // 双网环境时，将表情地址切换到备选网络
+        // if (Config.isUseBackupAddress()) {
+        //     emojiBaseUrl = 'https://192.168.2.169/twemoji/assets/';
+        // }
+        return emojiBaseUrl;
+    }
+
+    /**
+     * 动态表情 base 路径
+     * @return {string}
+     */
+    static stickerBaseUrl() {
+        // 动态表情的 baseUrl，一定要求以 / 结尾
+        let stickerBaseUrl = 'https://aiwork-im.lgdg.cc/web-static/sticker/';
+        // 实例代码
+        // 双网环境时，将动态表情地址切换到备选网络
+        // if (Config.isUseBackupAddress()) {
+        //     stickerBaseUrl = 'https://192.168.2.169/sticker/';
+        // }
+        return stickerBaseUrl;
+    }
+}
